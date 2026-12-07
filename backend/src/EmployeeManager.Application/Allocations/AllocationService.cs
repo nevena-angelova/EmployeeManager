@@ -82,6 +82,14 @@ public class AllocationService(IApplicationDbContext db, TimeProvider timeProvid
             members);
     }
 
+    /// <summary>
+    /// Saves the allocations for a manager's team for a given month. Validates the request and checks for conflicts before saving.
+    /// </summary>
+    /// <param name="month"></param>
+    /// <param name="request"></param>
+    /// <param name="managerId"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     public async Task<EmployeeResult<TeamAllocationsDto>> SaveTeamAsync(
         DateOnly month,
         SaveTeamAllocationsRequest request,
@@ -102,6 +110,8 @@ public class AllocationService(IApplicationDbContext db, TimeProvider timeProvid
             return EmployeeResult<TeamAllocationsDto>.From(EmployeeResult.Invalid("allocations", requestError));
         }
 
+        // Get the projects the employees are members of, and the existing allocations for this month,
+        // and the hours they have on other managers' projects.
         var memberships = (await db.ProjectMembers
                 .Where(m => m.Project!.OwnerId == managerId && m.Employee!.ManagerId == managerId)
                 .Select(m => new { m.EmployeeId, m.ProjectId })
@@ -116,6 +126,7 @@ public class AllocationService(IApplicationDbContext db, TimeProvider timeProvid
             .Select(g => new { EmployeeId = g.Key, Hours = g.Sum(a => a.Hours) })
             .ToDictionaryAsync(g => g.EmployeeId, g => g.Hours, cancellationToken);
 
+        // Validate the allocations for each employee, and collect any errors.
         var errors = new Dictionary<string, string[]>();
         foreach (var (employeeId, name) in reports)
         {
@@ -143,6 +154,7 @@ public class AllocationService(IApplicationDbContext db, TimeProvider timeProvid
             return EmployeeResult<TeamAllocationsDto>.From(EmployeeResult.Invalid(errors));
         }
 
+        // Update the existing allocations, remove any that are no longer needed, and add any new ones.
         var wanted = items.Where(a => a.Hours > 0).ToDictionary(a => (a.EmployeeId, a.ProjectId), a => a.Hours);
         foreach (var allocation in existing)
         {

@@ -224,6 +224,13 @@ public class EmployeeManagementService(
         return errors.Count == 0 ? null : EmployeeResult.Invalid(errors);
     }
 
+
+    /// <summary>
+    /// Projects the employee entity to a DTO, including the manager's name and the employee's role.
+    /// The role is determined by looking up the user's roles in the Identity system, defaulting to "Employee" if no role is found.
+    /// </summary>
+    /// <param name="employees"></param>
+    /// <returns></returns>
     private IQueryable<EmployeeDto> Project(IQueryable<Employee> employees) =>
         employees
             .AsNoTracking()
