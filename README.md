@@ -114,6 +114,81 @@ EmployeeManager/
 
 ![Database schema](docs/database-schema.webp)
 
+## Getting started
+
+Prerequisites: .NET 10 SDK, Node.js 22.22+ / 24.15+ / 26+, and PostgreSQL 18 (local or via Docker).
+
+### 1. Database
+
+With Docker:
+
+```bash
+docker compose up -d
+```
+
+Or with a local PostgreSQL, create the role and database once:
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE employee_manager LOGIN CREATEDB PASSWORD 'employee_manager';" -c "CREATE DATABASE employee_manager OWNER employee_manager;"
+```
+
+Then apply the migrations:
+
+```bash
+dotnet tool restore
+dotnet ef database update --project backend/src/EmployeeManager.Infrastructure --startup-project backend/src/EmployeeManager.Api
+```
+
+### 2. Run
+
+```bash
+dotnet run --project backend/src/EmployeeManager.Api
+```
+
+```bash
+cd frontend/employee-manager-client && npm install && npm start
+```
+
+The API runs on http://localhost:5062 and the UI on http://localhost:4200. In Development the API seeds
+sample data on startup: 15 employees, projects, planned hours and a week of logged time.
+
+### 3. Sign in
+
+Every seeded account uses the password `Passw0rd!`.
+
+| Role     | Email                        |
+|----------|------------------------------|
+| Admin    | `grace.turner@example.com`   |
+| Manager  | `margaret.hayes@example.com` |
+| Employee | `ethan.clarke@example.com`   |
+
+## Tests
+
+```bash
+dotnet test backend/EmployeeManager.slnx   # unit + integration (needs the PostgreSQL above)
+cd frontend/employee-manager-client && npm test
+```
+
+The integration tests create and drop their own `employee_manager_test_*` databases, so they never touch
+the development data.
+
+## API overview
+
+| Endpoint                                     | Access   | Purpose                                     |
+|----------------------------------------------|----------|---------------------------------------------|
+| `POST /api/auth/login`, `GET /api/auth/me`   | Public / signed in | Sign in and get the current user  |
+| `GET /api/employees/org-chart`               | Everyone | Hierarchy as a nested tree                  |
+| `GET/POST/PUT/DELETE /api/employees`         | Admin    | Employee and account management             |
+| `GET /api/projects/mine`, `/managed`, `/{id}` | Everyone / Manager | Projects you're on or own        |
+| `POST/PUT/DELETE /api/projects`              | Manager  | Manage your own projects                    |
+| `GET /api/allocations/mine`                  | Everyone | Your planned and logged hours for a month   |
+| `GET/PUT /api/allocations/team`              | Manager  | Plan your team's monthly hours              |
+| `GET /api/allocations/team/statistics`       | Manager  | A year of planned vs. logged hours          |
+| `GET/PUT /api/time-entries/mine`             | Everyone | Log your hours for a day                    |
+| `GET /api/health`                            | Public   | Health check, including the database        |
+
+In Development the OpenAPI document is served at `/openapi/v1.json`.
+
 ## AI Resource Planner
 
 A software company gets a client's requirements as text and has to decide **who works on what, and for how
@@ -207,78 +282,3 @@ run("", "thread_2", decision="approve")                              # approved 
 2. Provide an [OpenRouter](https://openrouter.ai) API key as `OPENROUTER_API_KEY`: a **Colab Secret** in
    Colab, or an environment variable or `ai/.env` file locally. No keys are stored in the notebook.
 3. Run all cells. The first cell installs the packages, and the last ones run the demonstration scenarios.
-
-## Getting started
-
-Prerequisites: .NET 10 SDK, Node.js 22.22+ / 24.15+ / 26+, and PostgreSQL 18 (local or via Docker).
-
-### 1. Database
-
-With Docker:
-
-```bash
-docker compose up -d
-```
-
-Or with a local PostgreSQL, create the role and database once:
-
-```bash
-sudo -u postgres psql -c "CREATE ROLE employee_manager LOGIN CREATEDB PASSWORD 'employee_manager';" -c "CREATE DATABASE employee_manager OWNER employee_manager;"
-```
-
-Then apply the migrations:
-
-```bash
-dotnet tool restore
-dotnet ef database update --project backend/src/EmployeeManager.Infrastructure --startup-project backend/src/EmployeeManager.Api
-```
-
-### 2. Run
-
-```bash
-dotnet run --project backend/src/EmployeeManager.Api
-```
-
-```bash
-cd frontend/employee-manager-client && npm install && npm start
-```
-
-The API runs on http://localhost:5062 and the UI on http://localhost:4200. In Development the API seeds
-sample data on startup: 15 employees, projects, planned hours and a week of logged time.
-
-### 3. Sign in
-
-Every seeded account uses the password `Passw0rd!`.
-
-| Role     | Email                        |
-|----------|------------------------------|
-| Admin    | `grace.turner@example.com`   |
-| Manager  | `margaret.hayes@example.com` |
-| Employee | `ethan.clarke@example.com`   |
-
-## Tests
-
-```bash
-dotnet test backend/EmployeeManager.slnx   # unit + integration (needs the PostgreSQL above)
-cd frontend/employee-manager-client && npm test
-```
-
-The integration tests create and drop their own `employee_manager_test_*` databases, so they never touch
-the development data.
-
-## API overview
-
-| Endpoint                                     | Access   | Purpose                                     |
-|----------------------------------------------|----------|---------------------------------------------|
-| `POST /api/auth/login`, `GET /api/auth/me`   | Public / signed in | Sign in and get the current user  |
-| `GET /api/employees/org-chart`               | Everyone | Hierarchy as a nested tree                  |
-| `GET/POST/PUT/DELETE /api/employees`         | Admin    | Employee and account management             |
-| `GET /api/projects/mine`, `/managed`, `/{id}` | Everyone / Manager | Projects you're on or own        |
-| `POST/PUT/DELETE /api/projects`              | Manager  | Manage your own projects                    |
-| `GET /api/allocations/mine`                  | Everyone | Your planned and logged hours for a month   |
-| `GET/PUT /api/allocations/team`              | Manager  | Plan your team's monthly hours              |
-| `GET /api/allocations/team/statistics`       | Manager  | A year of planned vs. logged hours          |
-| `GET/PUT /api/time-entries/mine`             | Everyone | Log your hours for a day                    |
-| `GET /api/health`                            | Public   | Health check, including the database        |
-
-In Development the OpenAPI document is served at `/openapi/v1.json`.
