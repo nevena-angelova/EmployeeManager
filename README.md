@@ -208,18 +208,7 @@ final until they approve it.
 
 ### How it works
 
-```mermaid
-flowchart LR
-    start([User request]) --> router{Router}
-    router -- question --> questioner[Questioner]
-    router -- client requirements<br/>or a plan change --> analyst[Requirements Analyst]
-    analyst -- work items with<br/>hour estimates --> planner[Resource Planner]
-    planner -- proposed plan --> review{{Manager review<br/>human in the loop}}
-    review -- approve --> final([Approved plan])
-    review -- revise + feedback --> planner
-    review -- reject --> rejected([Plan rejected])
-    questioner --> answer([Answer])
-```
+![AI Resource Planner graph](docs/ai-planner-graph.png)
 
 | Agent | Role | Tools |
 |---|---|---|
@@ -241,44 +230,3 @@ flowchart LR
   breakdown and plan, so follow-up questions and changes build on what came before.
 - **Human in the loop:** the graph pauses with `interrupt()` and shows the proposed plan to the manager.
   *Approve* finishes it, *revise* sends the feedback back to the planner, and *reject* stops the planning.
-
-### Example
-
-```python
-run("Who has Angular experience?", "thread_1")
-run("Which of them is a team lead, and how many hours can they spend on client projects in January?", "thread_1")
-```
-
-Each call prints the agents' steps, their tool calls and the passages retrieved from the PDF, then shows the
-answer. The follow-up above, for example, prints:
-
-```
-> router
-    tool find_employees({'skill': 'Angular'})
-    tool search_staffing_rules({'query': 'team lead client hours limit monthly capacity January'})
-      retrieved: [page 2] already assigned to Payments API. Available hours: 160 - 0 - 60 = 100. ...
-> questioner
-```
-
-Plans go through the manager:
-
-```python
-run(CLIENT_REQUIREMENTS, "thread_2")                                 # proposed plan, waits for the manager
-run("Give the invoices to Hannah", "thread_2", decision="revise")    # revised with the feedback
-run("", "thread_2", decision="approve")                              # approved plan
-```
-
-### Data
-
-- **`ai/data/staffing_rules.pdf`**: the company's two-page *Staffing rules for client projects*. It covers
-  who can be assigned, capacity, hours, matching people to work, and review.
-- **`ai/data/employees.json`**: 16 employee records (skills, seniority, leave and project hours per month)
-  that represent the company's employee database. They are the same people as the web app's seeded data.
-
-### Running it
-
-1. Open `ai/resource_planner.ipynb` in **Google Colab** or Jupyter. In Colab, upload the two files to
-   `/content/data/`.
-2. Provide an [OpenRouter](https://openrouter.ai) API key as `OPENROUTER_API_KEY`: a **Colab Secret** in
-   Colab, or an environment variable or `ai/.env` file locally. No keys are stored in the notebook.
-3. Run all cells. The first cell installs the packages, and the last ones run the demonstration scenarios.
