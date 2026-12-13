@@ -4,8 +4,13 @@ A full-stack web app for running a small company's people and workload. Employee
 the organisation and log their daily hours. Managers run projects, plan their team's monthly hours against
 capacity and compare planned with logged time. Admins manage employees and their accounts.
 
+Alongside the app, an **AI Resource Planner** turns a client's requirements into a staffing plan: who works
+on what, and for how many hours per month. Several AI agents build the plan from the company's staffing
+rules and the employees' skills, and a manager approves it.
+
 **Back end:** ASP.NET Core Web API (.NET 10), EF Core 10 and PostgreSQL 18, built with Clean Architecture.
 **Front end:** Angular 22 (standalone, zoneless, signals).
+**AI:** a multi-agent system in LangGraph and LangChain, with RAG over a PDF and a human-in-the-loop review.
 **Quality:** unit, integration and front-end tests run in GitHub Actions CI.
 
 ## Features
@@ -29,6 +34,13 @@ capacity and compare planned with logged time. Admins manage employees and their
 - **Employee management:** add, edit and delete employees together with their sign-in accounts and roles,
   and view each employee's profile with their manager and direct reports.
 
+**AI Resource Planner** (Jupyter notebook, [details below](#ai-resource-planner))
+- **Staffing plans from client requirements:** the requirements are split into work items with hour
+  estimates, then matched to employees by skill, free hours and the company's staffing rules.
+- **Questions about the team and the rules,** answered from the employee records and the staffing-rules PDF.
+- **Manager in the loop:** every plan waits for approval. The manager can approve it, ask for changes or
+  reject it.
+
 ## Screenshots
 
 **Org chart:** each team has its own line colour.
@@ -51,6 +63,7 @@ capacity and compare planned with logged time. Admins manage employees and their
 | Front end | Angular 22: standalone components, zoneless, signals, `rxResource`, reactive forms |
 | Testing   | xUnit (unit and integration tests against real PostgreSQL), Vitest (Angular)   |
 | CI        | GitHub Actions (build and tests for both apps, Postgres service container) |
+| AI        | LangGraph, LangChain, Chroma (vector store), PyPDF; LLM through OpenRouter; Jupyter / Google Colab |
 
 ## Architecture and design highlights
 
@@ -65,7 +78,12 @@ EmployeeManager/
 │   └── tests/
 │       ├── EmployeeManager.UnitTests/         # Business rules, no database
 │       └── EmployeeManager.IntegrationTests/  # Services against a throwaway PostgreSQL database
-└── frontend/employee-manager-client/        # Angular app: core/, shared/, features/
+├── frontend/employee-manager-client/        # Angular app: core/, shared/, features/
+└── ai/
+    ├── resource_planner.ipynb               # AI Resource Planner (LangGraph multi-agent system)
+    └── data/
+        ├── staffing_rules.pdf               # The company's staffing rules, searched with RAG
+        └── employees.json                   # Employee records: skills, leave, project hours
 ```
 
 - **Clean Architecture:** dependencies point inward (`Api → Application, Infrastructure → Application → Domain`).
@@ -95,6 +113,100 @@ EmployeeManager/
   the hours employees actually log per day.
 
 ![Database schema](docs/database-schema.webp)
+
+## AI Resource Planner
+
+A software company gets a client's requirements as text and has to decide **who works on what, and for how
+many hours per month**. The [`ai/resource_planner.ipynb`](ai/resource_planner.ipynb) notebook answers that
+with a team of AI agents built in **LangGraph** and **LangChain**. A manager stays in control: no plan is
+final until they approve it.
+
+### What it can do
+
+| You ask | The system answers |
+|---|---|
+| *"Who has Angular experience?"* | The employees with that skill, from their records |
+| *"How many hours can a team lead spend on client projects?"* | The rule from the staffing-rules PDF, with its page |
+| *"Build a customer portal on Azure where clients ..."* | A staffing plan: person, work item, month and hours, plus notes on capacity and rules |
+| *"Give the invoices to Hannah"* (manager feedback) | The same plan, revised |
+| *"Who works on the invoices now?"* (follow-up) | An answer about the plan agreed earlier in the conversation |
+
+### How it works
+
+```mermaid
+flowchart LR
+    start([User request]) --> router{Router}
+    router -- question --> questioner[Questioner]
+    router -- client requirements<br/>or a plan change --> analyst[Requirements Analyst]
+    analyst -- work items with<br/>hour estimates --> planner[Resource Planner]
+    planner -- proposed plan --> review{{Manager review<br/>human in the loop}}
+    review -- approve --> final([Approved plan])
+    review -- revise + feedback --> planner
+    review -- reject --> rejected([Plan rejected])
+    questioner --> answer([Answer])
+```
+
+| Agent | Role | Tools |
+|---|---|---|
+| **Router** | Decides whether a request is a question or something to plan, using the conversation so far for short follow-ups | – |
+| **Questioner** | Answers questions about the team, the staffing rules and the current plan | all three |
+| **Requirements Analyst** | Splits the client's requirements into features and work items, each with the skills it needs and an hour estimate | – |
+| **Resource Planner** | Finds candidates by skill, checks their leave and existing hours, looks up the rules that apply, and assigns people | all three |
+
+| Tool | What it does |
+|---|---|
+| `search_staffing_rules` | **RAG**: searches the staffing-rules PDF in a Chroma vector store and returns the matching passages with their page numbers |
+| `find_employees` | Finds employees by skill and/or seniority |
+| `get_employee` | Returns one employee's record: skills, leave and hours already planned per month |
+
+- **The rules come from the document, not the code.** Capacity, the 60% limit for team leads, the 90%
+  buffer, pairing juniors with a colleague: the planner reads all of these from the PDF and applies them
+  itself.
+- **Memory:** a LangGraph checkpointer keeps each conversation (thread) with its requirements, work
+  breakdown and plan, so follow-up questions and changes build on what came before.
+- **Human in the loop:** the graph pauses with `interrupt()` and shows the proposed plan to the manager.
+  *Approve* finishes it, *revise* sends the feedback back to the planner, and *reject* stops the planning.
+
+### Example
+
+```python
+run("Who has Angular experience?", "thread_1")
+run("Which of them is a team lead, and how many hours can they spend on client projects in January?", "thread_1")
+```
+
+Each call prints the agents' steps, their tool calls and the passages retrieved from the PDF, then shows the
+answer. The follow-up above, for example, prints:
+
+```
+> router
+    tool find_employees({'skill': 'Angular'})
+    tool search_staffing_rules({'query': 'team lead client hours limit monthly capacity January'})
+      retrieved: [page 2] already assigned to Payments API. Available hours: 160 - 0 - 60 = 100. ...
+> questioner
+```
+
+Plans go through the manager:
+
+```python
+run(CLIENT_REQUIREMENTS, "thread_2")                                 # proposed plan, waits for the manager
+run("Give the invoices to Hannah", "thread_2", decision="revise")    # revised with the feedback
+run("", "thread_2", decision="approve")                              # approved plan
+```
+
+### Data
+
+- **`ai/data/staffing_rules.pdf`**: the company's two-page *Staffing rules for client projects*. It covers
+  who can be assigned, capacity, hours, matching people to work, and review.
+- **`ai/data/employees.json`**: 16 employee records (skills, seniority, leave and project hours per month)
+  that represent the company's employee database. They are the same people as the web app's seeded data.
+
+### Running it
+
+1. Open `ai/resource_planner.ipynb` in **Google Colab** or Jupyter. In Colab, upload the two files to
+   `/content/data/`.
+2. Provide an [OpenRouter](https://openrouter.ai) API key as `OPENROUTER_API_KEY`: a **Colab Secret** in
+   Colab, or an environment variable or `ai/.env` file locally. No keys are stored in the notebook.
+3. Run all cells. The first cell installs the packages, and the last ones run the demonstration scenarios.
 
 ## Getting started
 
