@@ -56,6 +56,8 @@ rules and the employees' skills, and a manager approves it.
 | ![Team hours grid with planned and logged hours against capacity](docs/screenshots/team-hours.png) | ![Yearly planned vs. logged hours chart](docs/screenshots/statistics.png) |
 | **Daily hours (Employee)** | **Employees (Admin)** |
 | ![Daily hours with the week strip](docs/screenshots/daily-hours.png) | ![Employees table](docs/screenshots/employees.png) |
+| **AI planner (Manager)** | **Staffing plan review (Manager)** |
+| ![AI planner answering a question about the team](docs/screenshots/planner-question.png) | ![Proposed staffing plan waiting for approval](docs/screenshots/planner-plan.png) |
 
 ## Tech stack
 
