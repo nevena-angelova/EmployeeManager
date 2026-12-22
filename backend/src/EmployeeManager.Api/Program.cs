@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EmployeeManager.Api;
+using EmployeeManager.Api.Controllers;
 using EmployeeManager.Application;
 using EmployeeManager.Application.Auth;
 using EmployeeManager.Infrastructure;
@@ -49,6 +50,13 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase);
 builder.Services.AddOpenApi();
+
+// The Python AI planner service. Planning runs several LLM calls, so allow a few minutes.
+builder.Services.AddHttpClient(PlannerController.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Planner:BaseUrl"]!);
+    client.Timeout = TimeSpan.FromMinutes(5);
+});
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<EmployeeManagerDbContext>();
 

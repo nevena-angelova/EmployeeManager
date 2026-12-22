@@ -1,0 +1,101 @@
+<section class="page">
+  <div class="page-intro">
+    <h2>AI planner</h2>
+    <button type="button" (click)="newConversation()" [disabled]="busy()">New conversation</button>
+  </div>
+
+  @if (thread.error()) {
+    <div class="error" role="alert">
+      <p>The conversation couldn't be loaded. Is the AI planner running?</p>
+      <button type="button" (click)="thread.reload()">Retry</button>
+    </div>
+  } @else if (thread.hasValue()) {
+    <ol class="conversation">
+      @for (m of thread.value().messages; track $index) {
+        @if (m.role === 'user') {
+          <li class="user">{{ m.content }}</li>
+        } @else {
+          <li class="assistant" [innerHTML]="toHtml(m.content)"></li>
+        }
+      }
+    </ol>
+
+    @if (busy()) {
+      <p class="muted" aria-live="polite">The agents are working… this can take a minute or two.</p>
+    }
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    @if (plan(); as plan) {
+      <section class="plan">
+        <h3>Proposed plan</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Employee</th>
+              <th>Hours</th>
+              <th>Work item</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of plan.assignments; track $index) {
+              <tr>
+                <td>{{ a.month }}</td>
+                <td>{{ a.name }}</td>
+                <td>{{ a.hours }}</td>
+                <td>{{ a.work_item }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @for (u of plan.unassigned; track $index) {
+          <p>Unassigned: {{ u.work_item }} ({{ u.reason }})</p>
+        }
+        @for (note of plan.notes; track $index) {
+          <p class="muted">{{ note }}</p>
+        }
+
+        <textarea
+          aria-label="Feedback"
+          rows="3"
+          placeholder="Feedback for a revision"
+          [value]="feedback()"
+          (input)="feedback.set($any($event.target).value)"
+        ></textarea>
+        <div class="actions">
+          <button type="button" (click)="review('reject')" [disabled]="busy()">Reject</button>
+          <button
+            type="button"
+            (click)="review('revise')"
+            [disabled]="busy() || !feedback().trim()"
+          >
+            Revise
+          </button>
+          <button type="button" class="primary" (click)="review('approve')" [disabled]="busy()">
+            Approve
+          </button>
+        </div>
+      </section>
+    } @else {
+      <textarea
+        aria-label="Message"
+        rows="4"
+        placeholder="Ask about the team or paste client requirements"
+        [value]="message()"
+        (input)="message.set($any($event.target).value)"
+      ></textarea>
+      <div class="actions">
+        <button
+          type="button"
+          class="primary"
+          (click)="send()"
+          [disabled]="busy() || !message().trim()"
+        >
+          Send
+        </button>
+      </div>
+    }
+  }
+</section>

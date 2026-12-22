@@ -22,3 +22,7 @@ coverage/
 # Local secrets
 *.local.json
 .env
+
+# Python
+__pycache__/
+.venv/

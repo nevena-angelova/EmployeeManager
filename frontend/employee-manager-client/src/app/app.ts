@@ -16,6 +16,7 @@ export class App {
   protected readonly title = signal('EmployeeManager');
   protected readonly user = this.auth.currentUser;
   protected readonly isAdmin = computed(() => this.user()?.role === 'Admin');
+  protected readonly isManager = computed(() => this.user()?.role === 'Manager');
 
   protected signOut(): void {
     this.auth.logout();

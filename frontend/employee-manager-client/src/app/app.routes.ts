@@ -58,4 +58,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/allocations/statistics/statistics').then((m) => m.Statistics),
   },
+  {
+    path: 'planner',
+    title: 'AI planner',
+    canActivate: [authGuard, managerGuard],
+    loadComponent: () => import('./features/planner/planner').then((m) => m.Planner),
+  },
 ];

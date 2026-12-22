@@ -4,14 +4,34 @@
     {
       "name": "client",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend/employee-manager-client", "start"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend/employee-manager-client",
+        "start"
+      ],
       "port": 4200
     },
     {
       "name": "api",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "backend/src/EmployeeManager.Api"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/src/EmployeeManager.Api"
+      ],
       "port": 5062
+    },
+    {
+      "name": "ai",
+      "runtimeExecutable": ".venv/bin/uvicorn",
+      "runtimeArgs": [
+        "planner.api:app",
+        "--app-dir",
+        "ai",
+        "--port",
+        "8000"
+      ],
+      "port": 8000
     }
   ]
 }

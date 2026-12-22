@@ -29,13 +29,15 @@ rules and the employees' skills, and a manager approves it.
   managers' projects. Past months are read-only.
 - **Statistics:** a year of planned vs. logged hours against team capacity, as a bar chart and broken down
   by month, project and team member.
+- **AI planner:** chat with the AI Resource Planner: ask about the team and the staffing rules, or paste
+  client requirements and approve, revise or reject the staffing plan it proposes.
 
 **Admins**
 - **Employee management:** add, edit and delete employees together with their sign-in accounts and roles,
   and view each employee's profile with their manager and direct reports. Each employee also has a
   seniority, a billable flag, skills and planned leave per month, which the AI Resource Planner staffs by.
 
-**AI Resource Planner** (Jupyter notebook, [details below](#ai-resource-planner))
+**AI Resource Planner** (Python service behind the AI planner page, and a Jupyter notebook; [details below](#ai-resource-planner))
 - **Staffing plans from client requirements:** the requirements are split into work items with hour
   estimates, then matched to employees by skill, free hours and the company's staffing rules.
 - **Questions about the team and the rules,** answered from the app's PostgreSQL database and the
@@ -82,7 +84,11 @@ EmployeeManager/
 │       └── EmployeeManager.IntegrationTests/  # Services against a throwaway PostgreSQL database
 ├── frontend/employee-manager-client/        # Angular app: core/, shared/, features/
 └── ai/
-    ├── resource_planner.ipynb               # AI Resource Planner (LangGraph multi-agent system)
+    ├── planner/
+    │   ├── agents.py                        # AI Resource Planner (LangGraph multi-agent system)
+    │   └── api.py                           # FastAPI service used by the web app's AI planner page
+    ├── resource_planner.ipynb               # Explains the planner and runs the test scenarios
+    ├── requirements.txt
     └── data/
         └── staffing_rules.pdf               # The company's staffing rules, searched with RAG
 ```
@@ -189,6 +195,7 @@ the development data.
 | `GET/PUT /api/allocations/team`              | Manager  | Plan your team's monthly hours              |
 | `GET /api/allocations/team/statistics`       | Manager  | A year of planned vs. logged hours          |
 | `GET/PUT /api/time-entries/mine`             | Everyone | Log your hours for a day                    |
+| `GET/POST /api/planner/threads/{id}`        | Manager  | AI planner conversation and plan review     |
 | `GET /api/health`                            | Public   | Health check, including the database        |
 
 In Development the OpenAPI document is served at `/openapi/v1.json`.
@@ -239,10 +246,26 @@ final until they approve it.
 
 ### Running it
 
+The code is in `ai/planner/agents.py`. The web app reaches it through a small FastAPI service, and the
+notebook imports it to explain it and run the test scenarios.
+
 1. Start the database and run the API once (see [Getting started](#getting-started)), so the migrations
    and the development data are applied.
-2. Put an OpenRouter API key in `ai/.env` as `OPENROUTER_API_KEY=...`.
-3. The notebook connects to the local development database. For another database, set
-   `EMPLOYEE_MANAGER_DB_URL` (e.g. `postgresql://user:password@host:5432/employee_manager`) in the
-   environment or in `ai/.env`.
-4. Open `ai/resource_planner.ipynb` and run all cells. The first cell installs the Python packages.
+2. Create the Python environment and put an OpenRouter API key in `ai/.env` as `OPENROUTER_API_KEY=...`:
+
+   ```bash
+   python3 -m venv .venv && .venv/bin/pip install -r ai/requirements.txt
+   ```
+
+3. Start the planner service (it listens on localhost only; the API calls it at `Planner:BaseUrl`):
+
+   ```bash
+   .venv/bin/uvicorn planner.api:app --app-dir ai --port 8000
+   ```
+
+4. Sign in as a Manager (e.g. `margaret.hayes@example.com`) and open **Planner** in the header. Or open
+   `ai/resource_planner.ipynb` and run all cells.
+
+The planner reads the local development database. For another one, set `EMPLOYEE_MANAGER_DB_URL`
+(e.g. `postgresql://user:password@host:5432/employee_manager`) in the environment or in `ai/.env`.
+Conversations are kept in memory, so restarting the service clears them.

@@ -14,6 +14,9 @@
       >
       <a routerLink="/projects" routerLinkActive="active" ariaCurrentWhenActive="page">Projects</a>
       <a routerLink="/allocations" routerLinkActive="active" ariaCurrentWhenActive="page">Hours</a>
+      @if (isManager()) {
+        <a routerLink="/planner" routerLinkActive="active" ariaCurrentWhenActive="page">Planner</a>
+      }
       @if (isAdmin()) {
         <a routerLink="/employees" routerLinkActive="active" ariaCurrentWhenActive="page"
           >Employees</a

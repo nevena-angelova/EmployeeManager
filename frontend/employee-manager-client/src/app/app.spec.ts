@@ -58,6 +58,12 @@ describe('App', () => {
     expect(links).toEqual(['Org chart', 'Projects', 'Hours', 'Employees']);
   });
 
+  it('shows the Planner link to Managers', async () => {
+    const compiled = await render({ ...ethan, role: 'Manager' });
+    const links = [...compiled.querySelectorAll('.main-nav a')].map((a) => a.textContent?.trim());
+    expect(links).toEqual(['Org chart', 'Projects', 'Hours', 'Planner']);
+  });
+
   it('signs out and goes to the login page', async () => {
     const compiled = await render(ethan);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
