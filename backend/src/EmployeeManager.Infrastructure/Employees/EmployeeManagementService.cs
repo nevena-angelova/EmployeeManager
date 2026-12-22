@@ -1,3 +1,4 @@
+using EmployeeManager.Application.Allocations;
 using EmployeeManager.Application.Auth;
 using EmployeeManager.Application.Employees.Management;
 using EmployeeManager.Domain.Entities;
@@ -30,7 +31,8 @@ public class EmployeeManagementService(
         CancellationToken cancellationToken = default)
     {
         var email = request.Email.Trim();
-        var invalid = await ValidateAsync(null, email, request.ManagerId, request.Role, cancellationToken);
+        var invalid = await ValidateAsync(
+            null, email, request.ManagerId, request.Role, request.Seniority, request.Leave, cancellationToken);
         if (invalid is not null)
         {
             return EmployeeResult<EmployeeDto>.From(invalid);
@@ -46,6 +48,10 @@ public class EmployeeManagementService(
             JobTitle = request.JobTitle.Trim(),
             HireDate = request.HireDate,
             ManagerId = request.ManagerId,
+            Seniority = request.Seniority,
+            IsBillable = request.IsBillable,
+            Skills = CleanSkills(request.Skills),
+            Leave = ToLeave(request.Leave),
         };
         db.Employees.Add(employee);
         if (await SaveEmployeeAsync(cancellationToken) is { } violation)
@@ -84,14 +90,17 @@ public class EmployeeManagementService(
         Guid currentEmployeeId,
         CancellationToken cancellationToken = default)
     {
-        var employee = await db.Employees.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        var employee = await db.Employees
+            .Include(e => e.Leave)
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         if (employee is null)
         {
             return EmployeeResult<EmployeeDto>.From(EmployeeResult.NotFound());
         }
 
         var email = request.Email.Trim();
-        var invalid = await ValidateAsync(id, email, request.ManagerId, request.Role, cancellationToken);
+        var invalid = await ValidateAsync(
+            id, email, request.ManagerId, request.Role, request.Seniority, request.Leave, cancellationToken);
         if (invalid is not null)
         {
             return EmployeeResult<EmployeeDto>.From(invalid);
@@ -115,6 +124,10 @@ public class EmployeeManagementService(
         employee.JobTitle = request.JobTitle.Trim();
         employee.HireDate = request.HireDate;
         employee.ManagerId = request.ManagerId;
+        employee.Seniority = request.Seniority;
+        employee.IsBillable = request.IsBillable;
+        employee.Skills = CleanSkills(request.Skills);
+        employee.Leave = ToLeave(request.Leave);
         if (await SaveEmployeeAsync(cancellationToken) is { } violation)
         {
             return EmployeeResult<EmployeeDto>.From(violation);
@@ -188,12 +201,14 @@ public class EmployeeManagementService(
         return EmployeeResult.Success();
     }
 
-    /// <summary>Checks the rules data annotations can't: a known role, a free email and a valid manager.</summary>
+    /// <summary>Checks the rules data annotations can't: a known role and seniority, valid leave, a free email and a valid manager.</summary>
     private async Task<EmployeeResult?> ValidateAsync(
         Guid? id,
         string email,
         Guid? managerId,
         string role,
+        string seniority,
+        IReadOnlyList<LeaveDto> leave,
         CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string[]>();
@@ -201,6 +216,20 @@ public class EmployeeManagementService(
         if (!Roles.All.Contains(role))
         {
             errors["role"] = [$"Role must be one of: {string.Join(", ", Roles.All)}."];
+        }
+
+        if (!Seniorities.All.Contains(seniority))
+        {
+            errors["seniority"] = [$"Seniority must be one of: {string.Join(", ", Seniorities.All)}."];
+        }
+
+        if (leave.Any(l => l.Hours <= 0))
+        {
+            errors["leave"] = ["Leave must be more than 0 hours."];
+        }
+        else if (leave.DistinctBy(l => AllocationMonth.Of(l.Month)).Count() != leave.Count)
+        {
+            errors["leave"] = ["Each month of leave can only be listed once."];
         }
 
         // The email column's collation makes this comparison case-insensitive, and it can use the unique index.
@@ -225,12 +254,17 @@ public class EmployeeManagementService(
     }
 
 
+    /// <summary>Trims the skills and drops blanks and duplicates.</summary>
+    private static List<string> CleanSkills(IEnumerable<string> skills) =>
+        skills.Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static List<EmployeeLeave> ToLeave(IEnumerable<LeaveDto> leave) =>
+        leave.Select(l => new EmployeeLeave { Month = AllocationMonth.Of(l.Month), Hours = l.Hours }).ToList();
+
     /// <summary>
     /// Projects the employee entity to a DTO, including the manager's name and the employee's role.
-    /// The role is determined by looking up the user's roles in the Identity system, defaulting to "Employee" if no role is found.
+    /// An employee without an account or role counts as the least privileged role, as at sign-in.
     /// </summary>
-    /// <param name="employees"></param>
-    /// <returns></returns>
     private IQueryable<EmployeeDto> Project(IQueryable<Employee> employees) =>
         employees
             .AsNoTracking()
@@ -243,12 +277,15 @@ public class EmployeeManagementService(
                 e.HireDate,
                 e.ManagerId,
                 e.Manager == null ? null : e.Manager.FirstName + " " + e.Manager.LastName,
-                // An employee without an account or role counts as the least privileged role, as at sign-in.
                 (from u in db.Users
                     where u.EmployeeId == e.Id
                     join ur in db.UserRoles on u.Id equals ur.UserId
                     join r in db.Roles on ur.RoleId equals r.Id
-                    select r.Name).FirstOrDefault() ?? Roles.Employee));
+                    select r.Name).FirstOrDefault() ?? Roles.Employee,
+                e.Seniority,
+                e.IsBillable,
+                e.Skills,
+                e.Leave.OrderBy(l => l.Month).Select(l => new LeaveDto(l.Month, l.Hours)).ToList()));
 
     /// <summary>
     /// Saves the employee change, or returns the validation error for a constraint it broke (see

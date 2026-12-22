@@ -17,6 +17,10 @@ const margaret: Employee = {
   managerId: null,
   managerName: null,
   role: 'Manager',
+  seniority: 'Executive',
+  isBillable: false,
+  skills: ['Business strategy'],
+  leave: [],
 };
 
 const ethan: Employee = {

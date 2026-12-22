@@ -82,6 +82,45 @@
                  formatting it as UTC would show the day before east of UTC. -->
             <dd>{{ person.hireDate | date: 'longDate' }}</dd>
           </div>
+          <div>
+            <dt>Seniority</dt>
+            <dd>{{ person.seniority }}</dd>
+          </div>
+          <div>
+            <dt>Client work</dt>
+            <dd>{{ person.isBillable ? 'Billable' : 'Not billable' }}</dd>
+          </div>
+          <div class="wide">
+            <dt>Skills</dt>
+            <dd>
+              @if (person.skills.length) {
+                <ul class="chips">
+                  @for (skill of person.skills; track skill) {
+                    <li>{{ skill }}</li>
+                  }
+                </ul>
+              } @else {
+                <span class="muted">None recorded</span>
+              }
+            </dd>
+          </div>
+          <div class="wide">
+            <dt>Leave</dt>
+            <dd>
+              @if (person.leave.length) {
+                <ul class="leave">
+                  @for (leave of person.leave; track leave.month) {
+                    <li>
+                      <span>{{ monthName(leave.month.slice(0, 7)) }}</span>
+                      <span class="hours">{{ formatHours(leave.hours) }} h</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="muted">None planned</span>
+              }
+            </dd>
+          </div>
         </dl>
       </section>
     }

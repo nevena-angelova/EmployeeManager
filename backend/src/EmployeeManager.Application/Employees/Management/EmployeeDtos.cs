@@ -11,7 +11,14 @@ public sealed record EmployeeDto(
     DateOnly HireDate,
     Guid? ManagerId,
     string? ManagerName,
-    string Role);
+    string Role,
+    string Seniority,
+    bool IsBillable,
+    IReadOnlyList<string> Skills,
+    IReadOnlyList<LeaveDto> Leave);
+
+/// <summary>Hours of leave in a month, given by its first day.</summary>
+public sealed record LeaveDto(DateOnly Month, decimal Hours);
 
 /// <summary>Creates an employee together with their sign-in account.</summary>
 public sealed record CreateEmployeeRequest(
@@ -22,7 +29,11 @@ public sealed record CreateEmployeeRequest(
     DateOnly HireDate,
     Guid? ManagerId,
     [Required] string Role,
-    [Required] string Password);
+    [Required] string Password,
+    [Required] string Seniority,
+    bool IsBillable,
+    [Required] IReadOnlyList<string> Skills,
+    [Required] IReadOnlyList<LeaveDto> Leave);
 
 /// <summary>Updates an employee's details, manager and role. The password is not changed here.</summary>
 public sealed record UpdateEmployeeRequest(
@@ -32,4 +43,8 @@ public sealed record UpdateEmployeeRequest(
     [Required, MaxLength(150)] string JobTitle,
     DateOnly HireDate,
     Guid? ManagerId,
-    [Required] string Role);
+    [Required] string Role,
+    [Required] string Seniority,
+    bool IsBillable,
+    [Required] IReadOnlyList<string> Skills,
+    [Required] IReadOnlyList<LeaveDto> Leave);

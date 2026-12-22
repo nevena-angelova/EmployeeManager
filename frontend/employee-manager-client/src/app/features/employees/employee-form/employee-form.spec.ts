@@ -16,6 +16,10 @@ const margaret: Employee = {
   managerId: null,
   managerName: null,
   role: 'Manager',
+  seniority: 'Executive',
+  isBillable: false,
+  skills: ['Business strategy'],
+  leave: [],
 };
 
 const ethan: Employee = {
@@ -29,6 +33,10 @@ const ethan: Employee = {
   managerId: '1',
   managerName: 'Margaret Hayes',
   role: 'Employee',
+  seniority: 'Mid-level',
+  isBillable: true,
+  skills: ['C#', '.NET'],
+  leave: [{ month: '2027-02-01', hours: 16 }],
 };
 
 describe('EmployeeForm', () => {
@@ -58,7 +66,9 @@ describe('EmployeeForm', () => {
     element = fixture.nativeElement as HTMLElement;
   }
 
-  function field<T extends HTMLInputElement | HTMLSelectElement>(id: string): T {
+  function field<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+    id: string,
+  ): T {
     return element.querySelector<T>(`#${id}`)!;
   }
 
@@ -69,6 +79,12 @@ describe('EmployeeForm', () => {
       control.dispatchEvent(new Event(control instanceof HTMLSelectElement ? 'change' : 'input'));
     }
     await fixture.whenStable();
+  }
+
+  function buttonNamed(name: string): HTMLButtonElement {
+    return [...element.querySelectorAll('button')].find(
+      (b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name,
+    )!;
   }
 
   async function submit(): Promise<void> {
@@ -96,6 +112,10 @@ describe('EmployeeForm', () => {
       managerId: '1',
       role: 'Manager',
       password: 'Secret123!',
+      seniority: 'Mid-level',
+      isBillable: true,
+      skills: [],
+      leave: [],
     });
     expect(saved).toEqual([ethan]);
   });
@@ -127,7 +147,51 @@ describe('EmployeeForm', () => {
       hireDate: '2023-04-10',
       managerId: '1',
       role: 'Employee',
+      seniority: 'Mid-level',
+      isBillable: true,
+      skills: ['C#', '.NET'],
+      leave: [{ month: '2027-02-01', hours: 16 }],
     });
+  });
+
+  it('edits the seniority, billable flag, skills and leave', async () => {
+    await render(ethan);
+
+    expect(field('skills').value).toBe('C#\n.NET');
+    expect(field('leave-month-0').value).toBe('2027-02');
+    expect(field('leave-hours-0').value).toBe('16');
+
+    await fill({
+      seniority: 'Senior',
+      skills: ' C#\n\nPayment integrations (Stripe, Adyen) \n',
+    });
+    field<HTMLInputElement>('isBillable').click();
+    buttonNamed('Remove leave row 1').click();
+    buttonNamed('Add a month of leave').click();
+    await fixture.whenStable();
+    await fill({ 'leave-month-0': '2027-03', 'leave-hours-0': '40.5' });
+    await submit();
+
+    expect(service.update).toHaveBeenCalledWith(
+      '2',
+      expect.objectContaining({
+        seniority: 'Senior',
+        isBillable: false,
+        skills: ['C#', 'Payment integrations (Stripe, Adyen)'],
+        leave: [{ month: '2027-03-01', hours: 40.5 }],
+      }),
+    );
+  });
+
+  it('does not submit a leave row without a month or hours', async () => {
+    await render(ethan);
+
+    buttonNamed('Add a month of leave').click();
+    await fixture.whenStable();
+    await submit();
+
+    expect(service.update).not.toHaveBeenCalled();
+    expect(element.textContent).toContain('Enter a month and at least 0.5 hours');
   });
 
   it('offers every other employee as manager', async () => {

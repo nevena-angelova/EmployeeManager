@@ -43,7 +43,8 @@ label {
 }
 
 input,
-select {
+select,
+textarea {
   min-width: 0;
   padding: 8px 10px 6px;
   border: 1.5px solid var(--color-rule);
@@ -55,6 +56,93 @@ select {
   &:focus {
     border-color: var(--color-ink);
   }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.checkbox-field {
+  justify-content: flex-end;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 9px 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--color-ink);
+  }
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.leave {
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.leave-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  input[type='month'] {
+    flex: 1 1 auto;
+  }
+
+  input[type='number'] {
+    width: 6.5rem;
+  }
+}
+
+.unit {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.add-leave {
+  align-self: flex-start;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .field-error,
@@ -95,6 +183,11 @@ button {
     &:hover {
       border-color: var(--color-ink);
     }
+  }
+
+  &.small {
+    padding: 7px 12px 5px;
+    font-size: 0.875rem;
   }
 
   &:disabled {

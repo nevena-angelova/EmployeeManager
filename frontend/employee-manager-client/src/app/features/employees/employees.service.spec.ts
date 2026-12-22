@@ -14,6 +14,10 @@ const body: EmployeeCreate = {
   hireDate: '2026-01-05',
   managerId: null,
   role: 'Employee',
+  seniority: 'Junior',
+  isBillable: true,
+  skills: ['Angular'],
+  leave: [{ month: '2027-02-01', hours: 16 }],
   password: 'Secret123!',
 };
 

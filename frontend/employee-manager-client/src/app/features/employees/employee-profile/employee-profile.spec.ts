@@ -17,6 +17,10 @@ const margaret: Employee = {
   managerId: null,
   managerName: null,
   role: 'Manager',
+  seniority: 'Executive',
+  isBillable: false,
+  skills: ['Business strategy'],
+  leave: [],
 };
 
 const ethan: Employee = {
@@ -30,6 +34,13 @@ const ethan: Employee = {
   managerId: '1',
   managerName: 'Margaret Hayes',
   role: 'Employee',
+  seniority: 'Mid-level',
+  isBillable: true,
+  skills: ['C#', 'PostgreSQL'],
+  leave: [
+    { month: '2027-01-01', hours: 40 },
+    { month: '2027-03-01', hours: 12.5 },
+  ],
 };
 
 describe('EmployeeProfile', () => {
@@ -83,17 +94,46 @@ describe('EmployeeProfile', () => {
 
     expect(service.get).toHaveBeenCalledWith('2');
     expect(element.querySelector('h2')?.textContent).toBe('Ethan Clarke');
-    expect(details()).toEqual({
-      Email: 'ethan.clarke@example.com',
-      'Job title': 'Backend Developer',
-      Role: 'Employee',
-      Manager: 'Margaret Hayes',
-      'Hire date': 'April 10, 2023',
-    });
+    expect(details()).toEqual(
+      expect.objectContaining({
+        Email: 'ethan.clarke@example.com',
+        'Job title': 'Backend Developer',
+        Role: 'Employee',
+        Manager: 'Margaret Hayes',
+        'Hire date': 'April 10, 2023',
+        Seniority: 'Mid-level',
+        'Client work': 'Billable',
+      }),
+    );
     expect(element.querySelector('.details a[href="/employees/1"]')?.textContent).toBe(
       'Margaret Hayes',
     );
     expect(element.textContent).toContain('No direct reports.');
+  });
+
+  it('shows the skills and leave', async () => {
+    await render('2');
+
+    const texts = (selector: string) =>
+      [...element.querySelectorAll(selector)].map((e) =>
+        e.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    expect(texts('.chips li')).toEqual(['C#', 'PostgreSQL']);
+    expect(
+      [...element.querySelectorAll('.leave li')].map((li) =>
+        [...li.querySelectorAll('span')].map((span) => span.textContent!.trim()),
+      ),
+    ).toEqual([
+      ['January 2027', '40 h'],
+      ['March 2027', '12.5 h'],
+    ]);
+  });
+
+  it('says when no skills or leave are recorded', async () => {
+    await render('1');
+
+    expect(details()['Client work']).toBe('Not billable');
+    expect(details()['Leave']).toBe('None planned');
   });
 
   it('lists direct reports with links to their profiles', async () => {

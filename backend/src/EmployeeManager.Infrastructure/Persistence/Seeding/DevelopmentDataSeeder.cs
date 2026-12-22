@@ -1,5 +1,6 @@
 using EmployeeManager.Application.Allocations;
 using EmployeeManager.Application.Auth;
+using EmployeeManager.Application.Employees.Management;
 using EmployeeManager.Application.TimeEntries;
 using EmployeeManager.Domain.Entities;
 using EmployeeManager.Infrastructure.Identity;
@@ -43,14 +44,20 @@ public static class DevelopmentDataSeeder
         }
 
         // Top level: CEO, with two directors who manage team leads.
-        var ceo = Create("Margaret", "Hayes", "Chief Executive Officer", new DateOnly(2015, 3, 2), manager: null);
+        var ceo = Create("Margaret", "Hayes", "Chief Executive Officer", new DateOnly(2015, 3, 2), manager: null,
+            Seniorities.Executive, false, ["Business strategy", "Client relationship management", "Budgeting and forecasting", "Contract negotiation", "Public speaking"]);
 
-        var engineeringDirector = Create("Daniel", "Okafor", "Director of Engineering", new DateOnly(2017, 6, 12), ceo);
-        var operationsDirector = Create("Sofia", "Marin", "Director of Operations", new DateOnly(2018, 1, 8), ceo);
+        var engineeringDirector = Create("Daniel", "Okafor", "Director of Engineering", new DateOnly(2017, 6, 12), ceo,
+            Seniorities.Principal, true, ["Solution architecture", "C#", ".NET", "Microsoft Azure", "Technical estimation", "Code review", "Security reviews", "Cloud cost planning"]);
+        var operationsDirector = Create("Sofia", "Marin", "Director of Operations", new DateOnly(2018, 1, 8), ceo,
+            Seniorities.Principal, true, ["Project management", "Scrum", "Kanban", "Risk management", "Vendor management", "Budget tracking", "Stakeholder communication", "Jira", "Confluence"]);
 
-        var backendLead = Create("Lucas", "Bennett", "Backend Team Lead", new DateOnly(2019, 4, 15), engineeringDirector);
-        var frontendLead = Create("Priya", "Raman", "Frontend Team Lead", new DateOnly(2019, 9, 23), engineeringDirector);
-        var supportLead = Create("Tomas", "Novak", "Customer Support Lead", new DateOnly(2020, 2, 3), operationsDirector);
+        var backendLead = Create("Lucas", "Bennett", "Backend Team Lead", new DateOnly(2019, 4, 15), engineeringDirector,
+            Seniorities.Lead, true, ["C#", "ASP.NET Core Web API", "Entity Framework Core", "PostgreSQL", "REST API design", "Payment integrations (Stripe, Adyen)", "OAuth 2.0 and OpenID Connect", "JWT authentication", "Webhooks"]);
+        var frontendLead = Create("Priya", "Raman", "Frontend Team Lead", new DateOnly(2019, 9, 23), engineeringDirector,
+            Seniorities.Lead, true, ["Angular", "TypeScript", "RxJS and signals", "Front-end architecture", "Accessibility (WCAG 2.2 AA)", "Web performance", "Design systems", "Vitest"]);
+        var supportLead = Create("Tomas", "Novak", "Customer Support Lead", new DateOnly(2020, 2, 3), operationsDirector,
+            Seniorities.Lead, true, ["Support operations", "Zendesk", "User training", "Help-centre writing", "Go-live and hypercare planning", "SLA management"]);
 
         Employee[] employees =
         [
@@ -60,15 +67,24 @@ public static class DevelopmentDataSeeder
             backendLead,
             frontendLead,
             supportLead,
-            Create("Ethan", "Clarke", "Backend Developer", new DateOnly(2021, 5, 10), backendLead),
-            Create("Hannah", "Lindqvist", "Backend Developer", new DateOnly(2022, 8, 1), backendLead),
-            Create("Omar", "Haddad", "QA Engineer", new DateOnly(2023, 3, 20), backendLead),
-            Create("Chloe", "Dubois", "Frontend Developer", new DateOnly(2021, 11, 15), frontendLead),
-            Create("Kenji", "Watanabe", "UI/UX Designer", new DateOnly(2022, 2, 7), frontendLead),
-            Create("Isabel", "Costa", "Support Specialist", new DateOnly(2022, 6, 13), supportLead),
-            Create("Liam", "O'Connor", "Support Specialist", new DateOnly(2023, 9, 4), supportLead),
-            Create("Amara", "Nwosu", "Office Administrator", new DateOnly(2021, 1, 18), operationsDirector),
-            Create("Felix", "Weber", "Executive Assistant", new DateOnly(2020, 10, 5), ceo),
+            Create("Ethan", "Clarke", "Backend Developer", new DateOnly(2021, 5, 10), backendLead,
+            Seniorities.MidLevel, true, ["C#", ".NET", "PostgreSQL", "SQL query optimisation", "Reporting", "PDF and Excel exports", "Background jobs (Hangfire)", "E-mail notifications", "Docker", "GitHub Actions CI"]),
+            Create("Hannah", "Lindqvist", "Backend Developer", new DateOnly(2022, 8, 1), backendLead,
+            Seniorities.MidLevel, true, ["C#", "Python", "External API integrations", "Data import and ETL", "Azure Functions", "Azure Service Bus", "Elasticsearch", "pandas", "scikit-learn"]),
+            Create("Omar", "Haddad", "QA Engineer", new DateOnly(2023, 3, 20), backendLead,
+            Seniorities.MidLevel, true, ["Test planning", "Playwright", "API testing (Postman, xUnit)", "Load testing (k6)", "Regression testing", "User acceptance testing coordination"]),
+            Create("Chloe", "Dubois", "Frontend Developer", new DateOnly(2021, 11, 15), frontendLead,
+            Seniorities.Senior, true, ["Angular", "TypeScript", "Reactive forms", "Dashboards and charts (D3.js, Chart.js)", "Internationalisation (i18n)", "SCSS", "Responsive web design", "Progressive web apps"]),
+            Create("Kenji", "Watanabe", "UI/UX Designer", new DateOnly(2022, 2, 7), frontendLead,
+            Seniorities.MidLevel, true, ["UI design", "UX research", "Wireframing", "Prototyping in Figma", "Design systems", "Mobile app design", "Usability testing"]),
+            Create("Isabel", "Costa", "Support Specialist", new DateOnly(2022, 6, 13), supportLead,
+            Seniorities.MidLevel, true, ["Client onboarding", "User documentation", "User acceptance testing support", "Zendesk", "Spanish", "Portuguese"]),
+            Create("Liam", "O'Connor", "Support Specialist", new DateOnly(2023, 9, 4), supportLead,
+            Seniorities.Junior, true, ["Technical support", "Bug reproduction", "SQL basics", "Production monitoring", "Release notes", "Help-centre articles"]),
+            Create("Amara", "Nwosu", "Office Administrator", new DateOnly(2021, 1, 18), operationsDirector,
+            Seniorities.MidLevel, false, ["Office management", "Procurement", "Travel booking", "Event organisation"]),
+            Create("Felix", "Weber", "Executive Assistant", new DateOnly(2020, 10, 5), ceo,
+            Seniorities.MidLevel, false, ["Calendar management", "Meeting minutes", "Business correspondence"]),
         ];
 
         db.Employees.AddRange(employees);
@@ -84,7 +100,8 @@ public static class DevelopmentDataSeeder
         }
 
         var ceo = await db.Employees.FirstOrDefaultAsync(e => e.ManagerId == null, cancellationToken);
-        var admin = Create("Grace", "Turner", "People Operations Administrator", new DateOnly(2019, 7, 1), ceo);
+        var admin = Create("Grace", "Turner", "People Operations Administrator", new DateOnly(2019, 7, 1), ceo,
+            Seniorities.Senior, false, ["Recruitment", "Employee onboarding", "HR policies", "Payroll coordination"]);
 
         db.Employees.Add(admin);
         await db.SaveChangesAsync(cancellationToken);
@@ -242,7 +259,15 @@ public static class DevelopmentDataSeeder
         }
     }
 
-    private static Employee Create(string firstName, string lastName, string jobTitle, DateOnly hireDate, Employee? manager) =>
+    private static Employee Create(
+        string firstName,
+        string lastName,
+        string jobTitle,
+        DateOnly hireDate,
+        Employee? manager,
+        string seniority,
+        bool isBillable,
+        List<string> skills) =>
         new()
         {
             FirstName = firstName,
@@ -251,5 +276,8 @@ public static class DevelopmentDataSeeder
             JobTitle = jobTitle,
             HireDate = hireDate,
             Manager = manager,
+            Seniority = seniority,
+            IsBillable = isBillable,
+            Skills = skills,
         };
 }

@@ -119,6 +119,47 @@ h3 {
   }
 }
 
+.details .wide {
+  grid-column: 1 / -1;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 3px 10px 2px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 0.85rem;
+  }
+}
+
+.leave {
+  display: grid;
+  gap: 4px;
+  max-width: 280px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .hours {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+
 .role {
   display: inline-block;
   padding: 2px 10px;

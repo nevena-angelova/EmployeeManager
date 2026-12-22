@@ -6,6 +6,7 @@ namespace EmployeeManager.Application.Common.Interfaces;
 public interface IApplicationDbContext
 {
     DbSet<Employee> Employees { get; }
+    DbSet<EmployeeLeave> EmployeeLeave { get; }
     DbSet<Project> Projects { get; }
     DbSet<ProjectMember> ProjectMembers { get; }
     DbSet<HourAllocation> HourAllocations { get; }

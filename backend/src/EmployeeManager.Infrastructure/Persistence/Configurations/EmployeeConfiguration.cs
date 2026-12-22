@@ -1,3 +1,4 @@
+using EmployeeManager.Application.Employees.Management;
 using EmployeeManager.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,11 +14,19 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     public void Configure(EntityTypeBuilder<Employee> builder)
     {
         builder.ToTable("employees", table =>
-            table.HasCheckConstraint("ck_employees_manager_not_self", "manager_id IS NULL OR manager_id <> id"));
+        {
+            table.HasCheckConstraint("ck_employees_manager_not_self", "manager_id IS NULL OR manager_id <> id");
+            table.HasCheckConstraint(
+                "ck_employees_seniority",
+                $"seniority IN ({string.Join(", ", Seniorities.All.Select(s => $"'{s}'"))})");
+        });
 
         builder.Property(e => e.FirstName).HasMaxLength(100);
         builder.Property(e => e.LastName).HasMaxLength(100);
         builder.Property(e => e.JobTitle).HasMaxLength(150);
+        builder.Property(e => e.Seniority).HasMaxLength(20);
+        // A text[] column; the planner matches skills by substring, so no index.
+        builder.Property(e => e.Skills);
 
         // Case-insensitive, so the unique index rejects "Ann@x.com" next to "ann@x.com" and lookups can use it.
         builder.Property(e => e.Email)

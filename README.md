@@ -32,12 +32,14 @@ rules and the employees' skills, and a manager approves it.
 
 **Admins**
 - **Employee management:** add, edit and delete employees together with their sign-in accounts and roles,
-  and view each employee's profile with their manager and direct reports.
+  and view each employee's profile with their manager and direct reports. Each employee also has a
+  seniority, a billable flag, skills and planned leave per month, which the AI Resource Planner staffs by.
 
 **AI Resource Planner** (Jupyter notebook, [details below](#ai-resource-planner))
 - **Staffing plans from client requirements:** the requirements are split into work items with hour
   estimates, then matched to employees by skill, free hours and the company's staffing rules.
-- **Questions about the team and the rules,** answered from the employee records and the staffing-rules PDF.
+- **Questions about the team and the rules,** answered from the app's PostgreSQL database and the
+  staffing-rules PDF.
 - **Manager in the loop:** every plan waits for approval. The manager can approve it, ask for changes or
   reject it.
 
@@ -63,7 +65,7 @@ rules and the employees' skills, and a manager approves it.
 | Front end | Angular 22: standalone components, zoneless, signals, `rxResource`, reactive forms |
 | Testing   | xUnit (unit and integration tests against real PostgreSQL), Vitest (Angular)   |
 | CI        | GitHub Actions (build and tests for both apps, Postgres service container) |
-| AI        | LangGraph, LangChain, Chroma (vector store), PyPDF; LLM through OpenRouter; Jupyter / Google Colab |
+| AI        | LangGraph, LangChain, Chroma (vector store), PyPDF; LLM through OpenRouter; Jupyter |
 
 ## Architecture and design highlights
 
@@ -82,8 +84,7 @@ EmployeeManager/
 └── ai/
     ├── resource_planner.ipynb               # AI Resource Planner (LangGraph multi-agent system)
     └── data/
-        ├── staffing_rules.pdf               # The company's staffing rules, searched with RAG
-        └── employees.json                   # Employee records: skills, leave, project hours
+        └── staffing_rules.pdf               # The company's staffing rules, searched with RAG
 ```
 
 - **Clean Architecture:** dependencies point inward (`Api → Application, Infrastructure → Application → Domain`).
@@ -105,7 +106,9 @@ EmployeeManager/
 
 ## Database schema
 
-- **`employees`** form the hierarchy through a self-referencing `manager_id`. Each has one sign-in account
+- **`employees`** form the hierarchy through a self-referencing `manager_id`, and carry the staffing
+  profile: `seniority`, `is_billable` and `skills` (a `text[]`). **`employee_leave`** holds their hours of
+  leave per month. Each has one sign-in account
   in **`users`**, an ASP.NET Core Identity table (along with `roles`, `user_roles` and the other `user_*` /
   `role_*` tables).
 - **`projects`** are owned by a manager (`owner_id`). **`project_members`** links them to employees.
@@ -150,7 +153,8 @@ cd frontend/employee-manager-client && npm install && npm start
 ```
 
 The API runs on http://localhost:5062 and the UI on http://localhost:4200. In Development the API seeds
-sample data on startup: 15 employees, projects, planned hours and a week of logged time.
+sample data on startup: 16 employees with their skills and seniority, projects, planned hours and a week
+of logged time.
 
 ### 3. Sign in
 
@@ -220,13 +224,25 @@ final until they approve it.
 | Tool | What it does |
 |---|---|
 | `search_staffing_rules` | **RAG**: searches the staffing-rules PDF in a Chroma vector store and returns the matching passages with their page numbers |
-| `find_employees` | Finds employees by skill and/or seniority |
-| `get_employee` | Returns one employee's record: skills, leave and hours already planned per month |
+| `find_employees` | Finds employees by skill and/or seniority, with SQL on the app's PostgreSQL database |
+| `get_employee` | Returns one employee's record from the database: skills, leave and the hours already allocated on projects per month |
 
 - **The rules come from the document, not the code.** Capacity, the 60% limit for team leads, the 90%
   buffer, pairing juniors with a colleague: the planner reads all of these from the PDF and applies them
   itself.
+- **Live employee data:** the employee tools query the web app's PostgreSQL database (read-only) on every
+  call, so the planner sees the skills, leave and allocated hours as they are in the app right now.
 - **Memory:** a LangGraph checkpointer keeps each conversation (thread) with its requirements, work
   breakdown and plan, so follow-up questions and changes build on what came before.
 - **Human in the loop:** the graph pauses with `interrupt()` and shows the proposed plan to the manager.
   *Approve* finishes it, *revise* sends the feedback back to the planner, and *reject* stops the planning.
+
+### Running it
+
+1. Start the database and run the API once (see [Getting started](#getting-started)), so the migrations
+   and the development data are applied.
+2. Put an OpenRouter API key in `ai/.env` as `OPENROUTER_API_KEY=...`.
+3. The notebook connects to the local development database. For another database, set
+   `EMPLOYEE_MANAGER_DB_URL` (e.g. `postgresql://user:password@host:5432/employee_manager`) in the
+   environment or in `ai/.env`.
+4. Open `ai/resource_planner.ipynb` and run all cells. The first cell installs the Python packages.

@@ -4,6 +4,8 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { formatHours } from '../../allocations/hours';
+import { monthLabel } from '../../allocations/month';
 import { EmployeeForm } from '../employee-form/employee-form';
 import { Employee } from '../employee.model';
 import { EmployeesService } from '../employees.service';
@@ -27,6 +29,9 @@ export class EmployeeProfile {
   });
   /** Everyone, for the manager picker and the direct reports. */
   protected readonly employees = rxResource({ stream: () => this.employeesService.list() });
+
+  protected readonly monthName = monthLabel;
+  protected readonly formatHours = formatHours;
 
   /** Whether the edit form is showing; resets when moving to another profile. */
   protected readonly editing = linkedSignal({ source: this.id, computation: () => false });
